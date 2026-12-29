@@ -150,21 +150,29 @@ def create_app(config=None):
                         headers={"Content-Disposition": "attachment; filename=clara-birthday.ics"})
 
     @app.get("/guests")
-    def guests():
+    @app.get("/guests/<path:key>")
+    def guests(key=None):
         password = app.config["ADMIN_PASSWORD"]
         if not password:
             abort(404)
-        auth = request.authorization
-        if not auth or not secrets.compare_digest((auth.password or "").encode(),
-                                                  password.encode()):
-            return Response("Cần mật khẩu.", 401,
-                            {"WWW-Authenticate": 'Basic realm="Guest list"'})
+        if key is not None:
+            # Private link: the full address opens the list without a login box.
+            if not secrets.compare_digest(key.encode(), password.encode()):
+                abort(404)
+        else:
+            auth = request.authorization
+            if not auth or not secrets.compare_digest((auth.password or "").encode(),
+                                                      password.encode()):
+                return Response("Cần mật khẩu.", 401,
+                                {"WWW-Authenticate": 'Basic realm="Guest list"'})
         if not app.config["CAN_SAVE"]:
             return Response("Chưa nối database nên chưa có danh sách khách.", 503,
                             mimetype="text/plain")
         rows = _query(app, "SELECT * FROM rsvp ORDER BY id DESC")
         colors = {key: label for key, label, _ in DRESS_COLORS}
-        return render_template("guests.html", rows=rows, colors=colors)
+        page = render_template("guests.html", rows=rows, colors=colors)
+        return Response(page, headers={"Cache-Control": "no-store",
+                                       "Referrer-Policy": "no-referrer"})
 
     return app
 

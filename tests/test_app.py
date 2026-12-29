@@ -46,6 +46,11 @@ def test_guest_list_is_private(client):
     assert client.get("/guests").status_code == 401
 
 
+def test_private_link_opens_guest_list(client):
+    assert client.get("/guests/test-only").status_code == 200
+    assert client.get("/guests/wrong").status_code == 404
+
+
 def test_calendar_uses_vietnam_time(client):
     body = client.get("/calendar.ics").get_data(as_text=True)
     assert "DTSTART:20270110T100000Z" in body
