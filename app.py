@@ -1,4 +1,5 @@
 """Birthday invitation for Clara Nguyen."""
+import hashlib
 import math
 import os
 import random
@@ -10,6 +11,8 @@ from pathlib import Path
 
 from flask import (Flask, Response, abort, redirect, render_template, request,
                    session, url_for)
+
+ROOT = Path(__file__).resolve().parent
 
 VIETNAM = timezone(timedelta(hours=7))
 PARTY_START = datetime(2027, 1, 10, 17, 0, tzinfo=VIETNAM)
@@ -54,27 +57,27 @@ BURST = _burst()
 
 
 def create_app(config=None):
-    app = Flask(__name__, instance_relative_config=True)
-    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+    # Vercel only lets us write to /tmp, and wipes it whenever it likes.
+    on_vercel = bool(os.environ.get("VERCEL"))
+    instance = Path("/tmp/instance") if on_vercel else ROOT / "instance"
+    instance.mkdir(parents=True, exist_ok=True)
+
+    # public/ is what Vercel's CDN serves; locally Flask serves the same folder.
+    app = Flask(__name__, instance_path=str(instance),
+                static_folder="public/static", static_url_path="/static")
+    database_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
     app.config.update(
-        SECRET_KEY=os.environ.get("SECRET_KEY") or _local_secret(app),
-        DATABASE=str(Path(app.instance_path) / "rsvp.db"),
+        SECRET_KEY=(os.environ.get("SECRET_KEY") or _derived_secret(database_url)
+                    or _local_secret(app)),
+        DATABASE=str(instance / "rsvp.db"),
+        DATABASE_URL=database_url,
+        # On Vercel without a real database, answers would silently disappear.
+        CAN_SAVE=bool(database_url) or not on_vercel,
         ADMIN_PASSWORD=os.environ.get("ADMIN_PASSWORD"),
         MAX_CONTENT_LENGTH=16 * 1024,
         SESSION_COOKIE_SAMESITE="Lax",
     )
     app.config.update(config or {})
-
-    with closing(_connect(app)) as db, db:
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS rsvp (
-                id INTEGER PRIMARY KEY,
-                name TEXT NOT NULL,
-                attending INTEGER NOT NULL,
-                color TEXT,
-                message TEXT,
-                created_at TEXT NOT NULL
-            )""")
 
     @app.get("/")
     def index():
@@ -109,12 +112,15 @@ def create_app(config=None):
         if error:
             return _page(app, form=request.form, error=error), 400
 
-        with closing(_connect(app)) as db, db:
-            db.execute(
-                "INSERT INTO rsvp (name, attending, color, message, created_at) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (name, attending == "yes", color, message,
-                 datetime.now(VIETNAM).isoformat(timespec="seconds")))
+        if not app.config["CAN_SAVE"]:
+            return _page(app, form=request.form,
+                         error="Chưa gửi được vì web chưa nối database. "
+                               "Bạn nhắn trực tiếp cho Clara nhé."), 503
+
+        _query(app, "INSERT INTO rsvp (name, attending, color, message, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+               (name, int(attending == "yes"), color, message,
+                datetime.now(VIETNAM).isoformat(timespec="seconds")))
         session["reply"] = {"name": name, "attending": attending == "yes"}
         return redirect(url_for("index", _anchor="rsvp"), code=303)
 
@@ -153,8 +159,10 @@ def create_app(config=None):
                                                   password.encode()):
             return Response("Cần mật khẩu.", 401,
                             {"WWW-Authenticate": 'Basic realm="Guest list"'})
-        with closing(_connect(app)) as db:
-            rows = db.execute("SELECT * FROM rsvp ORDER BY id DESC").fetchall()
+        if not app.config["CAN_SAVE"]:
+            return Response("Chưa nối database nên chưa có danh sách khách.", 503,
+                            mimetype="text/plain")
+        rows = _query(app, "SELECT * FROM rsvp ORDER BY id DESC")
         colors = {key: label for key, label, _ in DRESS_COLORS}
         return render_template("guests.html", rows=rows, colors=colors)
 
@@ -172,10 +180,41 @@ def _local_secret(app):
     return path.read_text()
 
 
-def _connect(app):
-    db = sqlite3.connect(app.config["DATABASE"])
-    db.row_factory = sqlite3.Row
-    return db
+def _derived_secret(database_url):
+    """Same key on every Vercel instance, without one more variable to set."""
+    if database_url:
+        return hashlib.sha256(f"session:{database_url}".encode()).hexdigest()
+    return None
+
+
+TABLE = """
+    CREATE TABLE IF NOT EXISTS rsvp (
+        id {id},
+        name TEXT NOT NULL,
+        attending INTEGER NOT NULL,
+        color TEXT,
+        message TEXT,
+        created_at TEXT NOT NULL
+    )"""
+
+
+def _query(app, sql, values=()):
+    """Run one statement on Postgres if DATABASE_URL is set, otherwise SQLite."""
+    url = app.config["DATABASE_URL"]
+    if url:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(url, row_factory=dict_row, connect_timeout=10,
+                             prepare_threshold=None) as db:
+            db.execute(TABLE.format(id="SERIAL PRIMARY KEY"))
+            cursor = db.execute(sql.replace("?", "%s"), values)
+            return cursor.fetchall() if cursor.description else []
+
+    with closing(sqlite3.connect(app.config["DATABASE"])) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute(TABLE.format(id="INTEGER PRIMARY KEY"))
+        return db.execute(sql, values).fetchall()
 
 
 def _days_left():
@@ -202,5 +241,8 @@ def _page(app, form=None, error=None):
     )
 
 
+# Vercel looks for this name.
+app = create_app()
+
 if __name__ == "__main__":
-    create_app().run(debug=os.environ.get("FLASK_DEBUG") == "1")
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

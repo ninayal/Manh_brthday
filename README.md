@@ -26,11 +26,18 @@ ADMIN_PASSWORD="mat-khau-cua-ban" flask --app app run
 
 Câu trả lời lưu trong `instance/rsvp.db`, không được commit lên git.
 
-## Đưa lên mạng
+## Đưa lên Vercel
 
-Cần host chạy được Python (ví dụ PythonAnywhere). GitHub Pages không chạy được Flask.
-App để host trỏ vào là `create_app()` trong `app.py`. Nên đặt `SECRET_KEY` và
-`ADMIN_PASSWORD` trên host. Chọn host có ổ đĩa lưu lâu dài để không mất danh sách.
+1. Push repo lên GitHub rồi import vào Vercel (không cần build command).
+2. Trong project trên Vercel: tab **Storage**, tạo database Postgres (ví dụ Neon) và
+   nối vào project. Vercel tự thêm biến `DATABASE_URL`.
+3. Vào **Settings > Environment Variables**, thêm `ADMIN_PASSWORD`.
+4. **Redeploy** để biến mới có hiệu lực.
+
+Xem danh sách khách tại `https://<tên-web>.vercel.app/guests`.
+
+Chưa nối database thì web vẫn mở được nhưng form RSVP báo chưa gửi được,
+vì Vercel không giữ file trên máy chủ.
 
 ## Chạy test
 
@@ -41,5 +48,5 @@ pytest
 
 ## Hình ảnh
 
-Ảnh ren, nơ, hoa lily và vân lông hồng trong `static/img` được cắt từ ảnh tham khảo sưu tầm,
+Ảnh ren, nơ, hoa lily và vân lông hồng trong `public/static/img` được cắt từ ảnh tham khảo sưu tầm,
 chưa rõ tác giả. Thay bằng ảnh của mình trước khi dùng cho mục đích khác.

@@ -5,13 +5,13 @@
 {% macro explosion() %}
 <div class="burst" aria-hidden="true">
   {% for p in burst %}
-  <i class="{{ p.kind }}" style="--x:{{ p.x }}vmax;--y:{{ p.y }}vmax;--turn:{{ p.turn }}deg;--size:{{ p.size }};--wait:{{ p.wait }}s"></i>
+  <i class="{{ p.kind }}"{{ {'style': '--x:' ~ p.x ~ 'vmax;--y:' ~ p.y ~ 'vmax;--turn:' ~ p.turn ~ 'deg;--size:' ~ p.size ~ ';--wait:' ~ p.wait ~ 's'}|xmlattr }}></i>
   {% endfor %}
 </div>
 {% endmacro %}
 
 {% macro letters(word, offset) %}
-<span class="word" aria-hidden="true">{% for ch in word %}<span style="--i:{{ loop.index0 + offset }}">{{ ch }}</span>{% endfor %}</span>
+<span class="word" aria-hidden="true">{% for ch in word %}<span{{ {'style': '--i:' ~ (loop.index0 + offset)}|xmlattr }}>{{ ch }}</span>{% endfor %}</span>
 {% endmacro %}
 
 {% macro ribbon(kind) %}
@@ -91,7 +91,7 @@
     <p>6 màu, chọn màu nào cũng được.</p>
     <ul class="bows">
       {% for key, label, hex in colors %}
-      <li style="--i:{{ loop.index0 }}"><img src="{{ img('bow-' ~ key ~ '.webp') }}" alt="" width="420" height="340"><span style="--chip:{{ hex }}">{{ label }}</span></li>
+      <li{{ {'style': '--i:' ~ loop.index0}|xmlattr }}><img src="{{ img('bow-' ~ key ~ '.webp') }}" alt="" width="420" height="340"><span{{ {'style': '--chip:' ~ hex}|xmlattr }}>{{ label }}</span></li>
       {% endfor %}
     </ul>
   </section>
