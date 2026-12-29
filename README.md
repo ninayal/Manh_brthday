@@ -2,7 +2,9 @@
 
 10/01/2027, 17:00, Ăn Cơm Uống Nước Thảo Điền.
 
-Làm bằng HTML, CSS, Python và Flask, không dùng JavaScript. Font Arial.
+Link Thiệp: https://manh-brthday-kwp6.vercel.app/
+Link check số lượng khách: https://manh-brthday-kwp6.vercel.app/guests/clara101
+
 
 ## Chạy trên máy
 
