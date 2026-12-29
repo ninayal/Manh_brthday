@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% macro img(name) %}{{ url_for('static', filename='img/' ~ name) }}{% endmacro %}
+
+{% macro explosion() %}
+<div class="burst" aria-hidden="true">
+  {% for p in burst %}
+  <i class="{{ p.kind }}" style="--x:{{ p.x }}vmax;--y:{{ p.y }}vmax;--turn:{{ p.turn }}deg;--size:{{ p.size }};--wait:{{ p.wait }}s"></i>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro letters(word, offset) %}
+<span class="word" aria-hidden="true">{% for ch in word %}<span style="--i:{{ loop.index0 + offset }}">{{ ch }}</span>{% endfor %}</span>
+{% endmacro %}
+
+{% macro ribbon(kind) %}
+<div class="tape {{ kind }}" aria-hidden="true">
+  <div class="run">
+    {% for _ in range(2) %}<span>CLARA'S BIRTHDAY ✿ 10.01.2027 ✿ SAVE THE DATE ✿ THẢO ĐIỀN ✿&nbsp;</span>{% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+{% block body %}
+{% if show_envelope %}
+<input type="checkbox" id="open-letter" class="open-toggle" aria-label="Mở thiệp mời">
+<div class="cover">
+  <p class="cover-title">You're invited</p>
+  <label for="open-letter" class="envelope">
+    <span class="paper"><img src="{{ img('bow-hong.webp') }}" alt=""><b>Clara Nguyen</b></span>
+    <span class="pocket"></span>
+    <span class="flap"></span>
+    <span class="seal"><img src="{{ img('lily.webp') }}" alt=""></span>
+  </label>
+  <p class="cover-hint">Tap to open</p>
+</div>
+<div class="curtain left" aria-hidden="true"></div>
+<div class="curtain right" aria-hidden="true"></div>
+<div class="shock" aria-hidden="true"></div>
+{{ explosion() }}
+{% endif %}
+
+<div class="petals" aria-hidden="true">
+  {% for _ in range(16) %}<i></i>{% endfor %}
+</div>
+<label class="still"><input type="checkbox" id="still"> Tắt hiệu ứng</label>
+
+<div class="side side-lace" aria-hidden="true"></div>
+<div class="side side-lily" aria-hidden="true"></div>
+
+<main>
+  <header class="hero">
+    <div class="valance" aria-hidden="true"></div>
+    <img class="top-bow" src="{{ img('bow-hong.webp') }}" alt="">
+    <img class="sticker sticker-a" src="{{ img('lily.webp') }}" alt="">
+    <img class="sticker sticker-b" src="{{ img('lily.webp') }}" alt="">
+
+    <p class="lead">Birthday party của</p>
+    <h1 aria-label="Clara Nguyen">{{ letters("Clara", 0) }}{{ letters("Nguyen", 5) }}</h1>
+    <p class="date"><time datetime="2027-01-10T17:00+07:00">10.01.27</time></p>
+    <p class="when">Sunday, 17:00, Thảo Điền</p>
+    <p class="countdown">
+      {% if days_left > 1 %}{{ days_left }} days to go
+      {% elif days_left == 1 %}Tomorrow
+      {% elif days_left == 0 %}Today
+      {% else %}Thanks for coming{% endif %}
+    </p>
+    {% if days_left >= 0 %}<a class="button beat" href="#rsvp">RSVP</a>{% endif %}
+
+    <svg class="badge" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><path id="ring" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs>
+      <circle cx="60" cy="60" r="58"/>
+      <text><textPath href="#ring" textLength="272">BIRTHDAY GIRL ✿ BIRTHDAY GIRL ✿</textPath></text>
+      <image href="{{ img('lily.webp') }}" x="33" y="32" width="54" height="56"/>
+    </svg>
+  </header>
+
+  <div class="tapes">{{ ribbon("one") }}{{ ribbon("two") }}</div>
+
+  <div class="reel" aria-hidden="true">
+    <div class="track">
+      {% for _ in range(4) %}
+      <span class="shot photo"></span><span class="shot dots"></span><span class="shot bouquet"></span><span class="shot fur"></span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <section class="panel linen" aria-labelledby="dress-title">
+    <h2 id="dress-title">Dresscode</h2>
+    <p>6 màu, chọn màu nào cũng được.</p>
+    <ul class="bows">
+      {% for key, label, hex in colors %}
+      <li style="--i:{{ loop.index0 }}"><img src="{{ img('bow-' ~ key ~ '.webp') }}" alt="" width="420" height="340"><span style="--chip:{{ hex }}">{{ label }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel pink" aria-labelledby="place-title"><div class="card">
+    <h2 id="place-title">Location</h2>
+    <p class="venue">{{ venue }}</p>
+    <address>{{ address }}</address>
+
+    <svg class="map" viewBox="0 0 360 340" role="img" aria-labelledby="map-desc">
+      <desc id="map-desc">Từ đường Thảo Điền rẽ vào đường Duyên Hải, GS25 nằm bên trái và bãi xe bên phải đầu hẻm. Đi đến lối rẽ phải thứ hai là tới quán, cạnh ACUN.</desc>
+      <g class="road">
+        <path d="M14 298H346" stroke-width="30"/>
+        <path d="M112 298V20" stroke-width="28"/>
+        <path d="M112 112L232 104M112 214L232 207" stroke-width="11"/>
+        <path d="M247 52L249 126" stroke-width="11"/>
+      </g>
+      <path class="walk" d="M160 270H134Q112 266 112 250V120Q116 111 134 111L226 105"/>
+      <text class="street" x="232" y="303" text-anchor="middle">Đường Thảo Điền</text>
+      <text class="street" transform="translate(117 162) rotate(-90)" text-anchor="middle">Đường Duyên Hải</text>
+      <text x="88" y="268" text-anchor="end">GS25</text>
+      <text x="166" y="268">Bãi xe</text>
+      <path class="pin" d="M230 268c-8-10-11-14-11-19a11 11 0 0 1 22 0c0 5-3 9-11 19z"/>
+      <text class="here" x="262" y="48">ACUN</text>
+      <text class="here" x="262" y="70">&amp; Đá Bào</text>
+      <text x="262" y="92">Party here</text>
+      <path class="pin" d="M247 40c-8-10-11-14-11-19a11 11 0 0 1 22 0c0 5-3 9-11 19z"/>
+    </svg>
+
+    <p><b>Parking:</b> gửi xe đầu hẻm, 14D Thảo Điền.</p>
+    <p class="actions">
+      <a class="button" href="{{ maps_url }}" target="_blank" rel="noopener">Open Google Maps</a>
+      <a class="button quiet" href="{{ url_for('calendar') }}">Add to calendar</a>
+    </p>
+    <p class="note">Quán chỉ giữ bàn 10 phút, bạn đến trước 17:10 nhé.</p>
+  </div></section>
+
+  <section class="panel linen laced" aria-labelledby="photo-title"><div class="card">
+    <h2 id="photo-title">Photo rules</h2>
+    <p>Quy định chụp hình của quán:</p>
+    <ul class="rules">
+      <li>Không make-up ở khu vực chung</li>
+      <li>Không di chuyển bàn ghế, đồ trang trí</li>
+      <li>Không bày đạo cụ cồng kềnh chắn lối đi</li>
+      <li>Hạn chế flash và âm thanh lớn</li>
+      <li>Không thay đồ trong nhà vệ sinh</li>
+      <li>Giữ vệ sinh, bỏ rác đúng chỗ</li>
+    </ul>
+  </div></section>
+
+  <section class="panel pink" id="rsvp" aria-labelledby="rsvp-title"><div class="card">
+    <h2 id="rsvp-title">RSVP</h2>
+
+    {% if reply %}
+    {% if reply.attending %}{{ explosion() }}{% endif %}
+    <p class="thanks" role="status">
+      {% if reply.attending %}Đã nhận. See you, {{ reply.name }}!
+      {% else %}Đã nhận. Hẹn {{ reply.name }} dịp khác.{% endif %}
+    </p>
+    {% elif days_left < 0 %}
+    <p>Party đã xong. Cảm ơn bạn.</p>
+    {% else %}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('rsvp') }}#rsvp">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+
+      <label for="name">Tên của bạn</label>
+      <input id="name" name="name" required maxlength="60" autocomplete="name" value="{{ form.get('name', '') }}">
+
+      <fieldset>
+        <legend>Bạn đi được không?</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="attending" value="yes" required {% if form.get('attending') == 'yes' %}checked{% endif %}><span>Đi chứ</span></label>
+          <label class="choice"><input type="radio" name="attending" value="no" {% if form.get('attending') == 'no' %}checked{% endif %}><span>Bận mất rồi</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Outfit màu gì? (optional)</legend>
+        <div class="swatches">
+          {% for key, label, hex in colors %}
+          <label class="swatch">
+            <input type="radio" name="color" value="{{ key }}" {% if form.get('color') == key %}checked{% endif %}>
+            <img src="{{ img('bow-' ~ key ~ '.webp') }}" alt="">{{ label }}
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <label for="message">Lời nhắn (optional)</label>
+      <textarea id="message" name="message" rows="3" maxlength="300">{{ form.get('message', '') }}</textarea>
+
+      <button class="button beat" type="submit">Send</button>
+    </form>
+    {% endif %}
+  </div></section>
+
+  <footer>
+    <img src="{{ img('lily.webp') }}" alt="">
+    <p>See you on 10.01</p>
+    <a href="{{ url_for('index') }}">Mở lại thiệp</a>
+  </footer>
+</main>
+{% endblock %}

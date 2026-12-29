@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Danh sách khách{% endblock %}
+{% block body %}
+<main>
+  <section class="sheet guests panel">
+    <h2>Danh sách khách</h2>
+    <p>{{ rows | selectattr("attending") | list | length }} lượt đến, {{ rows | rejectattr("attending") | list | length }} lượt bận.</p>
+    {% if rows %}
+    <div class="scroll">
+      <table>
+        <tr><th>Tên</th><th>Đến?</th><th>Màu</th><th>Lời nhắn</th></tr>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td>{{ "Có" if row.attending else "Không" }}</td>
+          <td>{{ colors.get(row.color, "") }}</td>
+          <td>{{ row.message }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% else %}
+    <p>Chưa có ai trả lời. Gửi link thiệp cho bạn bè nha.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
